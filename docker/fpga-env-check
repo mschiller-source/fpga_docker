@@ -1,0 +1,32 @@
+#!/bin/bash
+# Prints the version of every tool the environment is supposed to provide.
+. /etc/profile.d/fpga-tools.sh
+
+rc=0
+check() {
+    local name=$1; shift
+    local out
+    if out=$("$@" 2>&1 | head -n 1) && [ -n "$out" ]; then
+        printf '%-10s %s\n' "$name" "$out"
+    else
+        printf '%-10s MISSING\n' "$name"; rc=1
+    fi
+}
+optional() {
+    local name=$1 bin=$2; shift
+    if command -v "$bin" >/dev/null; then check "$name" "$@"
+    else printf '%-10s not found under /tools (mount or install it)\n' "$name"; fi
+}
+
+check nvc     nvc --version
+check ghdl    ghdl --version
+check python  python --version
+check vunit   python -c 'import vunit; print(vunit.__version__)'
+check cocotb  python -c 'import cocotb; print(cocotb.__version__)'
+check vcst    python -c 'import importlib.metadata as m, vcst; print(m.version("vcst-ng"))'
+check chrome  google-chrome --version
+check glab    glab --version
+optional vivado  vivado -version
+optional quartus quartus_sh --version
+optional questa  vsim -version
+exit $rc

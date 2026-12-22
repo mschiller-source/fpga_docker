@@ -1,0 +1,83 @@
+# Builds the FPGA development image and pushes it to this project's container registry.
+#
+# Uses Docker-in-Docker, so it needs a runner with the Docker executor configured with
+# privileged = true and volumes = ["/certs/client", "/cache"] in config.toml, and the
+# container registry enabled for the project.
+#
+# Tags pushed:
+#   <registry>/<project>:<short sha>   every pipeline
+#   <registry>/<project>:<branch>      branch pipelines
+#   <registry>/<project>:latest        default branch only
+#   <registry>/<project>:<git tag>     tag pipelines
+
+stages:
+  - build
+  - test
+
+build-image:
+  stage: build
+  image: docker:29
+  services:
+    - docker:29-dind
+  variables:
+    # The dind service writes TLS client certificates here; the runner shares the
+    # directory with the job container, and the docker CLI then uses docker:2376.
+    DOCKER_TLS_CERTDIR: /certs
+    IMAGE: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+  rules:
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH
+  before_script:
+    - |
+      if [ -z "$CI_REGISTRY_IMAGE" ]; then
+        echo "The container registry is not enabled for this project (CI_REGISTRY_IMAGE is empty)." >&2
+        exit 1
+      fi
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+  script:
+    # Every job starts with an empty Docker daemon: take unchanged layers from the
+    # previous :latest in the registry instead of rebuilding them.
+    - >
+      docker build
+      --cache-from "$CI_REGISTRY_IMAGE:latest"
+      --build-arg BUILDKIT_INLINE_CACHE=1
+      -t "$IMAGE" .
+    # Do not publish an image in which a tool is missing
+    - docker run --rm "$IMAGE" fpga-env-check
+    - docker push "$IMAGE"
+    - |
+      if [ -n "$CI_COMMIT_TAG" ]; then
+        extra_tags="$CI_COMMIT_TAG"
+      else
+        extra_tags="$CI_COMMIT_REF_SLUG"
+        if [ "$CI_COMMIT_BRANCH" = "$CI_DEFAULT_BRANCH" ]; then extra_tags="$extra_tags latest"; fi
+      fi
+      for t in $extra_tags; do
+        docker tag "$IMAGE" "$CI_REGISTRY_IMAGE:$t"
+        docker push "$CI_REGISTRY_IMAGE:$t"
+      done
+
+# One job per tool, run in the image built above. Started by hand: the arrow next to the
+# "test" stage starts all of them.
+#
+# Needs the runner tagged "fpga": Docker executor, not privileged, with
+#   mac_address  = "<the MAC address your licenses are tied to>"
+#   network_mode = "fpga-ci"             (the dev container has the same MAC address)
+#   volumes      = ["/tools:/tools:ro", "/cache"]
+test-tool:
+  stage: test
+  tags: [fpga]
+  image: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA
+  timeout: 20 minutes
+  parallel:
+    matrix:
+      - TOOL: [ghdl, nvc, questa, vivado, quartus]
+  rules:
+    - if: $CI_COMMIT_TAG || $CI_COMMIT_BRANCH
+      when: manual
+      allow_failure: true
+  before_script:
+    # Job shells are not login shells, so the tools are not on PATH yet
+    - . /etc/profile.d/fpga-tools.sh
+  script:
+    - ci/test-tool.sh "$TOOL"

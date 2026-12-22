@@ -1,0 +1,20 @@
+# Python packages in the image, on top of VCST (installed from GitHub, see VCST_REF in the
+# Dockerfile). Version limits follow requirements_ci.txt and requirements_vcst.txt in the
+# siriushdl project; keep them in step.
+
+# VUnit 5 is only on PyPI as pre-releases so far; naming one here is what lets pip pick them.
+vunit_hdl>=5.0.0.dev16
+cocotb>=2.1
+cocotbext-axi>=0.1.28
+cocotb-bus
+numpy
+scipy
+pytest
+PyYAML
+wheel
+
+# Register map generator (the "cheby" command). On PyPI plain "cheby" is something else.
+cheby-hdl>=1.8.0
+
+# tkinter (Tcl/Tk for Python) is the Ubuntu package python3-tk, installed in the Dockerfile.
+# "tk" on PyPI is an unrelated package (TensorKit).

@@ -1,0 +1,37 @@
+#!/bin/bash
+# Starts the XRDP desktop. Run as the dev user on every container start
+# (postStartCommand in devcontainer.json); does nothing if it is already running.
+set -euo pipefail
+
+user=ubuntu
+
+# RDP logins need a password. Only set one if the account has none, so a password
+# changed with `sudo passwd ubuntu` survives container restarts.
+if [ "$(sudo passwd -S "$user" | cut -d' ' -f2)" != P ]; then
+    printf '%s:%s\n' "$user" "${RDP_PASSWORD:-ubuntu}" | sudo chpasswd
+fi
+
+sudo install -d -m 1777 /tmp/.X11-unix
+
+# There is no systemd here, and pid files survive `docker stop`: xrdp refuses to
+# start when it finds a stale one. Sessions use displays :10 and up.
+if ! pgrep -x xrdp-sesman >/dev/null; then
+    sudo rm -f /run/xrdp/xrdp-sesman.pid /tmp/.X1[0-9]-lock /tmp/.X11-unix/X1[0-9]
+    sudo /usr/sbin/xrdp-sesman
+fi
+if ! pgrep -x xrdp >/dev/null; then
+    sudo rm -f /run/xrdp/xrdp.pid
+    sudo /usr/sbin/xrdp
+fi
+
+# Both daemons fork before they listen, so check that the port really opens
+port=$(sed -nE 's/^port=.*:([0-9]+)$/\1/p' /etc/xrdp/xrdp.ini | head -n 1)
+for _ in {1..20}; do
+    if (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+        echo "XRDP is listening on localhost:$port (user: $user)"
+        exit 0
+    fi
+    sleep 0.5
+done
+echo "XRDP did not start, see /var/log/xrdp.log and /var/log/xrdp-sesman.log" >&2
+exit 1

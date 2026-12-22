@@ -1,0 +1,7 @@
+#!/bin/bash
+# Starts the real Vivado with libudev loaded first. Without this, Vivado's license check
+# crashes in libudev (realloc(): invalid pointer / segfault) on Ubuntu 24.04.
+# fpga-tools.sh puts this directory on PATH ahead of Vivado's own bin directory.
+lib=/lib/x86_64-linux-gnu/libudev.so.1
+[ -e "$lib" ] && export LD_PRELOAD="$lib${LD_PRELOAD:+:$LD_PRELOAD}"
+exec "${XILINX_VIVADO:?Vivado not found under /tools}/bin/vivado" "$@"

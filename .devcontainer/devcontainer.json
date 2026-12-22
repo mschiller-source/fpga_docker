@@ -1,0 +1,66 @@
+{
+    "name": "FPGA Dev",
+    // Built by GitHub Actions from this repository's Dockerfile (.github/workflows/build-image.yml).
+    "image": "ghcr.io/mschiller-source/fpga_docker:latest",
+    // VS Code only pulls an image that is missing; this fetches a newer :latest on every
+    // (re)build of the container. If the registry is unreachable the local copy is used.
+    "initializeCommand": "docker pull ghcr.io/mschiller-source/fpga_docker:latest || echo 'Could not pull the image, using the local copy if there is one'",
+    "remoteUser": "ubuntu",
+    "init": true,
+    "mounts": [
+        // Vivado / Quartus installs on the host. Set FPGA_TOOLS_DIR on the host to use another location.
+        "source=${localEnv:FPGA_TOOLS_DIR:/tools},target=/tools,type=bind",
+        // Host Claude Code login, settings and history, shared with the Claude extension in the container.
+        "source=${localEnv:HOME}/.claude,target=/home/ubuntu/.claude,type=bind",
+        // Chrome profile (logins, cookies, bookmarks) in a named volume, so it survives container rebuilds.
+        "source=fpga-dev-chrome-profile,target=/home/ubuntu/.config/google-chrome,type=volume",
+        // glab (GitLab CLI) login, including its access token, kept across container rebuilds.
+        "source=fpga-dev-glab-config,target=/home/ubuntu/.config/glab-cli,type=volume"
+    ],
+    "runArgs": [
+        // Host runs SELinux in enforcing mode; without this the bind mounts are unreadable.
+        "--security-opt", "label=disable",
+        // XRDP passes screen contents through shared memory; Docker's 64 MB default is tight.
+        "--shm-size=512m",
+        // Chrome's sandbox needs user namespaces, which Docker's default seccomp profile blocks.
+        "--security-opt", "seccomp=unconfined",
+        // Fixed MAC address so node-locked licenses keep matching across rebuilds: set
+        // FPGA_MAC_ADDRESS on the host to the address your license is tied to. Unset, Docker
+        // picks a random one. Only one container with a given address can run per Docker network.
+        "--mac-address", "${localEnv:FPGA_MAC_ADDRESS}"
+    ],
+    "containerEnv": {
+        // Keeps all Claude Code state, including .claude.json, inside the mounted directory.
+        "CLAUDE_CONFIG_DIR": "/home/ubuntu/.claude",
+        // RDP login is "ubuntu" with this password. Set RDP_PASSWORD on the host to change it.
+        "RDP_PASSWORD": "${localEnv:RDP_PASSWORD:ubuntu}"
+    },
+    // XFCE desktop: connect an RDP client on the host to localhost:33890. If that port is
+    // taken on the host (this dev container is open in another window), VS Code forwards the
+    // next free one instead: the Ports view shows which.
+    "forwardPorts": [33890],
+    "portsAttributes": {
+        "33890": {
+            "label": "RDP desktop",
+            "onAutoForward": "silent",
+            "requireLocalPort": false
+        }
+    },
+    // A lock left by the previous container would make Chrome refuse the profile.
+    "postStartCommand": "rm -f /home/ubuntu/.config/google-chrome/Singleton*; start-xrdp",
+    // One-time: moves a profile saved in .chrome-profile-stash into the (still empty) Chrome volume.
+    "postCreateCommand": "if [ -d .chrome-profile-stash ] && [ -z \"$(ls -A ~/.config/google-chrome)\" ]; then cp -a .chrome-profile-stash/. ~/.config/google-chrome/ && rm -rf .chrome-profile-stash; fi; fpga-env-check || true",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "anthropic.claude-code",
+                "ms-python.python",
+                "hbohlin.vhdl-ls"
+            ],
+            "settings": {
+                "python.defaultInterpreterPath": "/opt/venv/bin/python",
+                "terminal.integrated.defaultProfile.linux": "bash"
+            }
+        }
+    }
+}

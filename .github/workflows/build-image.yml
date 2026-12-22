@@ -1,0 +1,67 @@
+# Builds the FPGA development image and pushes it to the GitHub container registry.
+#
+# Tags pushed (ghcr.io/<owner>/<repo>):
+#   sha-<short sha>   every run
+#   <branch>          branch pushes
+#   latest            default branch only
+#   <git tag>         tag pushes
+name: Build image
+
+on:
+  push:
+    branches: ['**']
+    tags: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  build-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha
+            type=ref,event=branch
+            type=ref,event=tag
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      # Build into the local Docker daemon first. Unchanged layers come from the
+      # build cache kept in the registry.
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: fpga-docker:test
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+
+      # Do not publish an image in which a tool is missing
+      - run: docker run --rm fpga-docker:test fpga-env-check
+
+      # Same build again, all layers cached: push it and refresh the build cache
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
+          cache-to: type=registry,ref=${{ env.IMAGE }}:buildcache,mode=max

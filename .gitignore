@@ -1,0 +1,5 @@
+work/
+vunit_out/
+.chrome-profile-stash/
+vivado*.jou
+vivado*.log
