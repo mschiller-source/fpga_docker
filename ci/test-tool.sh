@@ -1,8 +1,8 @@
 #!/bin/bash
-# Checks one tool the way a CI job uses it: ci/test-tool.sh ghdl|nvc|questa|vivado|quartus
+# Checks that one tool works in the dev container: ci/test-tool.sh ghdl|nvc|questa|vivado|quartus
 # The simulators run a small VHDL testbench, Vivado builds a K26 bitstream and Quartus
 # synthesizes for Cyclone V. Vivado and Questa need their licenses for this.
-# Run by the test-tool jobs in .gitlab-ci.yml; also works in the dev container.
+# Needs the vendor tools mounted at /tools, so it is not part of the GitHub workflow.
 set -eo pipefail
 
 tool=$1
