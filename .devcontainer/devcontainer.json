@@ -2,9 +2,14 @@
     "name": "FPGA Dev",
     // Built by GitHub Actions from this repository's Dockerfile (.github/workflows/build-image.yml).
     "image": "ghcr.io/mschiller-source/fpga_docker:latest",
-    // VS Code only pulls an image that is missing; this fetches a newer :latest on every
-    // (re)build of the container. If the registry is unreachable the local copy is used.
-    "initializeCommand": "docker pull ghcr.io/mschiller-source/fpga_docker:latest || echo 'Could not pull the image, using the local copy if there is one'",
+    // Run on the host before the container is created or started.
+    "initializeCommand": {
+        // VS Code only pulls an image that is missing; this fetches a newer :latest on every
+        // (re)build of the container. If the registry is unreachable the local copy is used.
+        "pull": "docker pull ghcr.io/mschiller-source/fpga_docker:latest || echo 'Could not pull the image, using the local copy if there is one'",
+        // The network of this project's container, see --network below
+        "network": "docker network inspect ${localWorkspaceFolderBasename}-dev >/dev/null 2>&1 || docker network create ${localWorkspaceFolderBasename}-dev"
+    },
     "remoteUser": "ubuntu",
     "init": true,
     "mounts": [
@@ -24,9 +29,12 @@
         "--shm-size=512m",
         // Chrome's sandbox needs user namespaces, which Docker's default seccomp profile blocks.
         "--security-opt", "seccomp=unconfined",
+        // A Docker network per project, named after its folder. The dev containers all have the MAC
+        // address below, and two containers with the same address on one network lose packets.
+        "--network", "${localWorkspaceFolderBasename}-dev",
         // Fixed MAC address so node-locked licenses keep matching across rebuilds: set
         // FPGA_MAC_ADDRESS on the host to the address your license is tied to. Unset, Docker
-        // picks a random one. Only one container with a given address can run per Docker network.
+        // picks a random one.
         "--mac-address", "${localEnv:FPGA_MAC_ADDRESS}"
     ],
     "containerEnv": {
