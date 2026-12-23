@@ -53,8 +53,10 @@ jobs:
           tags: fpga-docker:test
           cache-from: type=registry,ref=${{ env.IMAGE }}:buildcache
 
-      # Do not publish an image in which a tool is missing
+      # Do not publish an image in which a tool is missing. Jobs that use the image run it
+      # as root, so check that too.
       - run: docker run --rm fpga-docker:test fpga-env-check
+      - run: docker run --rm --user root fpga-docker:test fpga-env-check
 
       # Same build again, all layers cached: push it and refresh the build cache
       - uses: docker/build-push-action@v6

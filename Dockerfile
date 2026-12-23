@@ -83,6 +83,17 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libc6-dev-i386 net-tools graphviz zip xvfb libtool libyaml-dev fdisk libsecret-1-0 \
     && rm -rf /var/lib/apt/lists/*
 
+# GitHub command line client (GitHub's apt repository). No login in the image: give it
+# GH_TOKEN at run time instead.
+RUN install -d -m 0755 /etc/apt/keyrings \
+    && curl -fsSL -o /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+        https://cli.github.com/packages/githubcli-archive-keyring.gpg \
+    && chmod 644 /etc/apt/keyrings/githubcli-archive-keyring.gpg \
+    && echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" \
+        > /etc/apt/sources.list.d/github-cli.list \
+    && apt-get update && apt-get install -y --no-install-recommends gh \
+    && rm -rf /var/lib/apt/lists/*
+
 # GitLab command line client (official .deb)
 RUN cd /tmp && url="https://gitlab.com/gitlab-org/cli/-/releases/v${GLAB_VERSION}/downloads" \
     && deb="glab_${GLAB_VERSION}_linux_amd64.deb" \

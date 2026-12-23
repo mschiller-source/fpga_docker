@@ -26,6 +26,7 @@ check cocotb  python -c 'import cocotb; print(cocotb.__version__)'
 check vcst    python -c 'import importlib.metadata as m, vcst; print(m.version("vcst-ng"))'
 check chrome  google-chrome --version
 check glab    glab --version
+check gh      gh --version
 optional vivado  vivado -version
 optional quartus quartus_sh --version
 optional questa  vsim -version
