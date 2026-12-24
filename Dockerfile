@@ -16,14 +16,17 @@ ARG GLAB_VERSION=1.140.0
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Base tooling, Python, GHDL runtime requirements
+# Base tooling, Python, GHDL runtime requirements.
+# git lfs install --system sets up the Git LFS filters in /etc/gitconfig for every user,
+# so clones (CI checkouts included) fetch the LFS files.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        ca-certificates curl wget git openssh-client make gcc g++ libc6-dev zlib1g-dev \
+        ca-certificates curl wget git git-lfs openssh-client make gcc g++ libc6-dev zlib1g-dev \
         python3 python3-venv python3-dev python3-pip python3-tk \
         libgnat-13 libllvm18 \
         locales sudo less nano unzip xz-utils file bc lsb-release procps htop \
         gtkwave \
     && locale-gen en_US.UTF-8 \
+    && git lfs install --system \
     && rm -rf /var/lib/apt/lists/*
 
 ENV LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8

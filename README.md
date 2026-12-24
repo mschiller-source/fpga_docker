@@ -4,7 +4,7 @@ An Ubuntu 24.04 image for FPGA work in a VS Code dev container:
 
 - NVC and GHDL simulators, with VUnit, cocotb and VCST in a Python environment
 - an XFCE desktop over RDP, for vendor GUIs and installers
-- Google Chrome, `gh` and `glab`
+- Google Chrome, `gh`, `glab` and Git LFS
 
 Vivado, Quartus and Questa are not in the image. You install them on the host and the
 container mounts them.
