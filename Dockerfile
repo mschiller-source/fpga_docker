@@ -135,7 +135,8 @@ RUN chmod 755 /usr/local/bin/start-xrdp /etc/xrdp/startwm.sh \
 
 USER ubuntu
 WORKDIR /home/ubuntu
-# Mount points of the Chrome profile and glab login volumes; created here so the volumes
+# Mount points of the Chrome profile, glab login and SSH volumes; created here so the volumes
 # start out owned by ubuntu
-RUN mkdir -p -m 700 /home/ubuntu/.config/google-chrome /home/ubuntu/.config/glab-cli
+RUN mkdir -p -m 700 /home/ubuntu/.config/google-chrome /home/ubuntu/.config/glab-cli \
+    /home/ubuntu/.ssh
 CMD ["/bin/bash"]
