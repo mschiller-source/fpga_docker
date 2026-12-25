@@ -12,6 +12,9 @@
     },
     "remoteUser": "ubuntu",
     "init": true,
+    // Closing VS Code leaves the container running, with everything in its tmux sessions.
+    // "docker stop" on the host ends it.
+    "shutdownAction": "none",
     "mounts": [
         // Vivado / Quartus installs on the host. Set FPGA_TOOLS_DIR on the host to use another location.
         "source=${localEnv:FPGA_TOOLS_DIR:/tools},target=/tools,type=bind",
@@ -59,7 +62,8 @@
     // A lock left by the previous container would make Chrome refuse the profile.
     "postStartCommand": "rm -f /home/ubuntu/.config/google-chrome/Singleton*; start-xrdp",
     // One-time: moves a profile saved in .chrome-profile-stash into the (still empty) Chrome volume.
-    "postCreateCommand": "if [ -d .chrome-profile-stash ] && [ -z \"$(ls -A ~/.config/google-chrome)\" ]; then cp -a .chrome-profile-stash/. ~/.config/google-chrome/ && rm -rf .chrome-profile-stash; fi; fpga-env-check || true",
+    // install-claude gets the claude command, which is not in the image.
+    "postCreateCommand": "if [ -d .chrome-profile-stash ] && [ -z \"$(ls -A ~/.config/google-chrome)\" ]; then cp -a .chrome-profile-stash/. ~/.config/google-chrome/ && rm -rf .chrome-profile-stash; fi; install-claude || true; fpga-env-check || true",
     "customizations": {
         "vscode": {
             "extensions": [

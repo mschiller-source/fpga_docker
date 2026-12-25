@@ -1,0 +1,14 @@
+#!/bin/bash
+# Installs the claude command with Anthropic's installer, for the user who runs this. The dev container
+# does it when it is created. It is not in the image: Claude Code is proprietary, and the image is public.
+set -euo pipefail
+
+if [ ! -x "$HOME/.local/bin/claude" ]; then
+    installer=$(mktemp)
+    trap 'rm -f "$installer"' EXIT
+    curl -fsSL -o "$installer" https://claude.ai/install.sh
+    bash "$installer" < /dev/null
+fi
+# ~/.local/bin is not on the PATH of every shell here
+sudo ln -sfn "$HOME/.local/bin/claude" /usr/local/bin/claude
+claude --version

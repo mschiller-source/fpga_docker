@@ -105,13 +105,18 @@ RUN cd /tmp && url="https://gitlab.com/gitlab-org/cli/-/releases/v${GLAB_VERSION
     && dpkg -i "$deb" \
     && rm -f "$deb" checksums.txt
 
+# Terminal sessions that go on when the terminal is closed or VS Code loses its connection
+RUN apt-get update && apt-get install -y --no-install-recommends tmux \
+    && rm -rf /var/lib/apt/lists/*
+
 # Vendor tools live on the host and are mounted here
 RUN mkdir -p /tools && echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/ubuntu
 COPY docker/fpga-tools.sh /etc/profile.d/fpga-tools.sh
 COPY docker/fpga-sim.sh /etc/profile.d/fpga-sim.sh
 COPY docker/fpga-env-check /usr/local/bin/fpga-env-check
+COPY docker/install-claude /usr/local/bin/install-claude
 COPY docker/vivado /usr/local/lib/fpga/bin/vivado
-RUN chmod 755 /usr/local/bin/fpga-env-check /usr/local/lib/fpga/bin/vivado \
+RUN chmod 755 /usr/local/bin/fpga-env-check /usr/local/bin/install-claude /usr/local/lib/fpga/bin/vivado \
     && echo '. /etc/profile.d/fpga-tools.sh' >> /etc/bash.bashrc \
     && echo '. /etc/profile.d/fpga-sim.sh' >> /etc/bash.bashrc
 

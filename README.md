@@ -4,7 +4,8 @@ An Ubuntu 24.04 image for FPGA work in a VS Code dev container:
 
 - NVC and GHDL simulators, with VUnit, cocotb and VCST in a Python environment
 - an XFCE desktop over RDP, for vendor GUIs and installers
-- Google Chrome, `gh`, `glab` and Git LFS
+- Google Chrome, `gh`, `glab`, Git LFS and `tmux`
+- `install-claude`, which downloads the `claude` command. The dev container runs it when it is created.
 
 Vivado, Quartus and Questa are not in the image. You install them on the host and the
 container mounts them.
@@ -97,6 +98,28 @@ The container starts XRDP on port 33890, and VS Code forwards it to the host. Co
 an RDP client to `localhost:33890` and log in as `ubuntu` with your `RDP_PASSWORD`. If
 that port is already taken on the host, VS Code forwards another one: check the
 **Ports** view.
+
+## Claude Code without VS Code
+
+The Claude panel in VS Code belongs to the connection of the window. It ends when the window is reloaded, or
+when the computer you work on is offline for more than 3 hours. A session in `tmux` goes on. In a
+terminal of the container:
+
+```
+tmux new -As claude      # opens this session, or creates it
+claude                   # or "claude --resume" for a conversation from the panel. Close it there first.
+```
+
+`Ctrl+B`, then `D` leaves it running. To get back in without VS Code, on the machine where Docker runs:
+
+```
+docker ps                # the name of the container
+docker exec -it -u ubuntu <container> tmux new -As claude
+```
+
+The container goes on when you close VS Code (`shutdownAction` in `devcontainer.json`), until you stop it with
+`docker stop <container>`. Stopping it, rebuilding it or restarting the machine ends the session. The conversations are in
+`~/.claude` on the host, so `claude --resume` still finds them.
 
 ## Simulators
 

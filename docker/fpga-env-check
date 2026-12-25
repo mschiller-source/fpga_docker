@@ -28,6 +28,7 @@ check chrome  google-chrome --version
 check git-lfs git lfs version
 check glab    glab --version
 check gh      gh --version
+check tmux    tmux -V
 optional vivado  vivado -version
 optional quartus quartus_sh --version
 optional questa  vsim -version
