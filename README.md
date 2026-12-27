@@ -34,7 +34,7 @@ You need on the host:
 | `FPGA_TOOLS_DIR` | Host directory with your Vivado, Quartus and Questa installs and license files. It is mounted at `/tools` in the container. | `/tools` |
 | `FPGA_MAC_ADDRESS` | MAC address for the container. Set it to the address your node-locked licenses are tied to. | Docker picks a random address, so node-locked licenses won't match. |
 | `GH_TOKEN` | GitHub token for `gh` and for git over HTTPS. | `gh` is installed but not logged in. |
-| `RDP_PASSWORD` | Password for the `ubuntu` user when you log in over RDP. | `ubuntu` |
+| `RDP_PASSWORD` | Password for the `ubuntu` user when you log in over RDP. | A random one that nobody knows. Set your own in the container with `sudo passwd ubuntu`; it is gone after a rebuild. |
 
 ### Setting them
 

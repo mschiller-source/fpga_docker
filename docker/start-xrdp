@@ -6,9 +6,14 @@ set -euo pipefail
 user=ubuntu
 
 # RDP logins need a password. Only set one if the account has none, so a password
-# changed with `sudo passwd ubuntu` survives container restarts.
+# changed with `sudo passwd ubuntu` survives container restarts. Without an RDP_PASSWORD
+# it is a random one that nobody knows, never a default that everybody can read here.
 if [ "$(sudo passwd -S "$user" | cut -d' ' -f2)" != P ]; then
-    printf '%s:%s\n' "$user" "${RDP_PASSWORD:-ubuntu}" | sudo chpasswd
+    if [ -z "${RDP_PASSWORD:-}" ]; then
+        RDP_PASSWORD=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+        echo "RDP_PASSWORD is not set. To log in over RDP, set a password with: sudo passwd $user"
+    fi
+    printf '%s:%s\n' "$user" "$RDP_PASSWORD" | sudo chpasswd
 fi
 
 sudo install -d -m 1777 /tmp/.X11-unix
