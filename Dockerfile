@@ -86,9 +86,15 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libc6-dev-i386 net-tools graphviz zip xvfb libtool libyaml-dev fdisk libsecret-1-0 \
     && rm -rf /var/lib/apt/lists/*
 
-# Libraries that the Riviera-PRO 2026.10 installer asks for and that are not in the image yet
+# Libraries that Riviera-PRO 2026.10 needs and that are not in the image yet: those its installer asks for,
+# libopengl0, without which vsim does not start, and what ldd misses in its bin directory.
+# Some of its files also want libpython3.so, which Ubuntu does not have: link it to the Python of the image.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpulse-mainloop-glib0 libsnappy1v5 libwebpdemux2 libxcb-dri2-0 libxslt1.1 \
+        libopengl0 libwebpmux3 libwayland-server0 \
+    && ln -s "$(python3 -c 'import sysconfig; print(sysconfig.get_config_var("INSTSONAME"))')" \
+        /usr/lib/x86_64-linux-gnu/libpython3.so \
+    && python3 -c 'import ctypes; ctypes.CDLL("libpython3.so")' \
     && rm -rf /var/lib/apt/lists/*
 
 # GitHub command line client (GitHub's apt repository). No login in the image: give it
