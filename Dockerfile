@@ -1,5 +1,5 @@
 # FPGA development image: NVC, GHDL, Python (VUnit + cocotb + VCST).
-# Vivado and Quartus are NOT in the image; they are bind-mounted at /tools
+# Vivado, Quartus and Riviera-PRO are NOT in the image; they are bind-mounted at /tools
 # and picked up at shell start by /etc/profile.d/fpga-tools.sh.
 #
 # Ubuntu 24.04 LTS: supported host OS for current Vivado and Quartus releases,
@@ -86,6 +86,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libc6-dev-i386 net-tools graphviz zip xvfb libtool libyaml-dev fdisk libsecret-1-0 \
     && rm -rf /var/lib/apt/lists/*
 
+# Libraries that the Riviera-PRO 2026.10 installer asks for and that are not in the image yet
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libpulse-mainloop-glib0 libsnappy1v5 libwebpdemux2 libxcb-dri2-0 libxslt1.1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # GitHub command line client (GitHub's apt repository). No login in the image: give it
 # GH_TOKEN at run time instead.
 RUN install -d -m 0755 /etc/apt/keyrings \
@@ -121,7 +126,7 @@ RUN chmod 755 /usr/local/bin/fpga-env-check /usr/local/bin/install-claude /usr/l
     && echo '. /etc/profile.d/fpga-sim.sh' >> /etc/bash.bashrc
 
 # Default simulator; with Questa on PATH VUnit would otherwise pick it first.
-# use_nvc / use_ghdl / use_questa (fpga-sim.sh) change it for the current shell.
+# use_nvc / use_ghdl / use_questa / use_riviera (fpga-sim.sh) change it for the current shell.
 ENV VUNIT_SIMULATOR=nvc
 
 # XRDP: loopback only, VS Code forwards the port to the host (devcontainer.json).
