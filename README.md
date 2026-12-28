@@ -7,7 +7,7 @@ An Ubuntu 24.04 image for FPGA work in a VS Code dev container:
 - Google Chrome, `gh`, `glab`, Git LFS and `tmux`
 - `install-claude`, which downloads the `claude` command. The dev container runs it when it is created.
 
-Vivado, Quartus and Questa are not in the image. You install them on the host and the
+Vivado, Quartus, Questa and Riviera-PRO are not in the image. You install them on the host and the
 container mounts them.
 
 GitHub Actions builds the image from this repository and publishes it as
@@ -31,7 +31,7 @@ You need on the host:
 
 | Variable | What it does | If unset |
 |---|---|---|
-| `FPGA_TOOLS_DIR` | Host directory with your Vivado, Quartus and Questa installs and license files. It is mounted at `/tools` in the container. | `/tools` |
+| `FPGA_TOOLS_DIR` | Host directory with your Vivado, Quartus, Questa and Riviera-PRO installs and license files. It is mounted at `/tools` in the container. | `/tools` |
 | `FPGA_MAC_ADDRESS` | MAC address for the container. Set it to the address your node-locked licenses are tied to. | Docker picks a random address, so node-locked licenses won't match. |
 | `GH_TOKEN` | GitHub token for `gh` and for git over HTTPS. | `gh` is installed but not logged in. |
 | `RDP_PASSWORD` | Password for the `ubuntu` user when you log in over RDP. | A random one that nobody knows. Set your own in the container with `sudo passwd ubuntu`; it is gone after a rebuild. |
@@ -86,11 +86,17 @@ and puts it on `PATH`:
 - Vivado: `Xilinx/<version>/Vivado` or `Xilinx/Vivado/<version>`
 - Quartus: `altera*/<version>/quartus` or `intelFPGA*/<version>/quartus`, with Questa
   from the same install
+- Riviera-PRO: `Aldec/Riviera-PRO-<version>-x64` or `Riviera-PRO-<version>-x64`. To use another
+  version than the newest, set `VUNIT_RIVIERAPRO_PATH` to its `bin` directory.
 
-It picks up these license files from the top of that directory:
+It picks up these license files from the top of that directory (`aldec.lic` also from `Aldec/`):
 
 - `Xilinx.lic` for Vivado. Vivado 2026.1 needs the `License_Tier:BASIC` entries first.
 - `altera_license.dat` for Quartus and Questa
+- `aldec.lic` for Riviera-PRO
+
+This happens in login shells and interactive shells. A script that runs in neither, such as a
+CI job, has to run `. /etc/profile.d/fpga-tools.sh` first.
 
 ## Desktop over RDP
 
@@ -124,7 +130,7 @@ The container goes on when you close VS Code (`shutdownAction` in `devcontainer.
 ## Simulators
 
 NVC is the default simulator for VUnit, VCST and cocotb. To switch for the current
-shell, run `use_nvc`, `use_ghdl` or `use_questa`. `which_sim` shows which one is
+shell, run `use_nvc`, `use_ghdl`, `use_questa` or `use_riviera`. `which_sim` shows which one is
 active.
 
 ## License

@@ -1,4 +1,5 @@
-# Puts Vivado and Quartus/Questa from the mounted tools directory on PATH and points them at the license file.
+# Puts Vivado, Quartus/Questa and Riviera-PRO from the mounted tools directory on PATH and points them at the license
+# files.
 # Sourced by login shells (/etc/profile.d) and interactive shells (/etc/bash.bashrc).
 # The newest installed version of each tool wins; nothing happens if a tool is absent.
 
@@ -45,6 +46,17 @@ if [ -n "$_f" ]; then
     export PATH
 fi
 
+# Riviera-PRO: <root>/Aldec/Riviera-PRO-<ver>-x64 or <root>/Riviera-PRO-<ver>-x64. VUnit takes it from
+# VUNIT_RIVIERAPRO_PATH; a value that is already set stays, if there is a vsim in it. On PATH it goes last,
+# because its vsim, vlib and vcom have the same names as Questa's.
+_f="${VUNIT_RIVIERAPRO_PATH:+$VUNIT_RIVIERAPRO_PATH/vsim}"
+[ -n "$_f" ] && [ -x "$_f" ] || _f=$(_fpga_newest "$_fpga_tools"/Aldec/Riviera-PRO-*/bin/vsim \
+                                                 "$_fpga_tools"/Riviera-PRO-*/bin/vsim)
+if [ -n "$_f" ]; then
+    export VUNIT_RIVIERAPRO_PATH="${_f%/vsim}"
+    export PATH="$PATH:$VUNIT_RIVIERAPRO_PATH"
+fi
+
 # Altera license: <root>/altera_license.dat. Quartus reads LM_LICENSE_FILE,
 # Questa (2023.3 and later) reads SALT_LICENSE_SERVER. Values already set are kept, after ours.
 _f="$_fpga_tools/altera_license.dat"
@@ -52,6 +64,16 @@ if [ -f "$_f" ]; then
     export LM_LICENSE_FILE="$_f${LM_LICENSE_FILE:+:$LM_LICENSE_FILE}"
     export SALT_LICENSE_SERVER="$_f${SALT_LICENSE_SERVER:+:$SALT_LICENSE_SERVER}"
 fi
+
+# Aldec license: <root>/aldec.lic or <root>/Aldec/aldec.lic, read from LM_LICENSE_FILE
+for _f in "$_fpga_tools/aldec.lic" "$_fpga_tools/Aldec/aldec.lic"; do
+    [ -f "$_f" ] || continue
+    case ":${LM_LICENSE_FILE:-}:" in
+        *":$_f:"*) ;;
+        *) export LM_LICENSE_FILE="$_f${LM_LICENSE_FILE:+:$LM_LICENSE_FILE}" ;;
+    esac
+    break
+done
 
 # Xilinx license: <root>/Xilinx.lic, with the License_Tier:BASIC entries first (Vivado 2026.1
 # rejects the file if Vivado_Core_Package comes before them). Only Xilinx tools read XILINXD_LICENSE_FILE, so it

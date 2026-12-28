@@ -1,6 +1,7 @@
 #!/bin/bash
 # Prints the version of every tool the environment is supposed to provide.
 . /etc/profile.d/fpga-tools.sh
+. /etc/profile.d/fpga-sim.sh
 
 rc=0
 check() {
@@ -31,5 +32,10 @@ check gh      gh --version
 check tmux    tmux -V
 optional vivado  vivado -version
 optional quartus quartus_sh --version
-optional questa  vsim -version
+# Questa and Riviera-PRO both call it vsim
+if questa=$(_fpga_find_questa vsim); then check questa "$questa" -version
+else optional questa vsim-questa; fi
+# Only the path: Riviera-PRO's "vsim -version" can wait for the license
+if riviera=$(_fpga_find_riviera vsim); then check riviera echo "${riviera%/*}"
+else optional riviera vsim-riviera; fi
 exit $rc
